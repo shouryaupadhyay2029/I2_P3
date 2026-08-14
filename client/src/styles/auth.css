@@ -1,0 +1,174 @@
+/* Authentication pages styles */
+
+.auth-page {
+  min-height: 100vh;
+  background-color: #F7F6F2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Auth card envelope */
+.auth-container {
+  max-width: 440px;
+  width: 100%;
+  background-color: var(--color-surface-primary);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 18px;
+  padding: 40px 32px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.03);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+@media (max-width: 480px) {
+  .auth-container {
+    padding: 32px 20px;
+    box-shadow: none;
+    background-color: transparent;
+    border-color: transparent;
+  }
+}
+
+.auth-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Compact TC mark */
+.auth-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background-color: var(--landing-text);
+  color: var(--landing-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: -0.05em;
+}
+
+.auth-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.auth-desc {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Forms layout */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+
+.auth-link {
+  color: var(--color-text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.auth-link:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+}
+
+.auth-footer {
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+.auth-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  align-self: center;
+  transition: color var(--transition-fast);
+}
+
+.auth-back-btn:hover {
+  color: var(--color-text-primary);
+}
+
+/* Password strength bar */
+.password-strength-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -4px;
+}
+
+.password-strength-bars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  height: 4px;
+}
+
+.password-strength-bar {
+  background-color: var(--color-border-subtle);
+  border-radius: 2px;
+  transition: background-color var(--transition-fast);
+}
+
+.password-strength-bar.weak {
+  background-color: #EF4444; /* red */
+}
+
+.password-strength-bar.fair {
+  background-color: #F59E0B; /* amber */
+}
+
+.password-strength-bar.good {
+  background-color: #3B82F6; /* blue */
+}
+
+.password-strength-bar.strong {
+  background-color: #10B981; /* green */
+}
+
+.password-strength-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}

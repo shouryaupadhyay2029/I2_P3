@@ -1,0 +1,13 @@
+@import "./styles/variables.css";
+@import "./styles/global.css";
+@import "./styles/layout.css";
+@import "./styles/components.css";
+@import "./styles/responsive.css";
+@import "./styles/dashboard.css";
+@import "./styles/landing.css";
+@import "./styles/tasks.css";
+@import "./styles/projects.css";
+@import "./styles/team.css";
+@import "./styles/settings.css";
+@import "./styles/auth.css";
+@import "./styles/calendar.css";
