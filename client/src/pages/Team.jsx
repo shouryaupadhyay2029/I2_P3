@@ -6,10 +6,19 @@ import Input from '../components/ui/Input';
 import Avatar from '../components/ui/Avatar';
 import EmptyState from '../components/ui/EmptyState';
 import Modal from '../components/ui/Modal';
-import { Plus, Search, Mail, Briefcase, FileText, Activity } from 'lucide-react';
+import { Plus, Search, Mail, Briefcase, FileText, Activity, ArrowUpRight } from 'lucide-react';
 
 export default function Team() {
-  const { users, projects, tasks, inviteMember, activities } = useWorkspace();
+  const { 
+    users, 
+    projects, 
+    tasks, 
+    inviteMember, 
+    activities,
+    loadingUsers,
+    usersError,
+    refreshUsers
+  } = useWorkspace();
 
   // Search & Filter State
   const [search, setSearch] = useState('');
@@ -42,7 +51,14 @@ export default function Team() {
   const getUserStats = (userId) => {
     const userProjects = projects.filter((p) => p.members.includes(userId)).length;
     const userTasks = tasks.filter((t) => t.assigneeId === userId && t.status !== 'Completed').length;
-    return { projectsCount: userProjects, tasksCount: userTasks };
+    const userInProgress = tasks.filter((t) => t.assigneeId === userId && t.status === 'In Progress').length;
+    const userDueTasks = tasks.filter((t) => t.assigneeId === userId && t.status !== 'Completed' && t.dueDate).length;
+    return { 
+      projectsCount: userProjects, 
+      tasksCount: userTasks,
+      inProgressCount: userInProgress,
+      dueTasksCount: userDueTasks
+    };
   };
 
   const handleClearFilters = () => {
@@ -71,6 +87,25 @@ export default function Team() {
 
   // Stagger parameters
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Loading / Error states
+  if (loadingUsers) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '12px' }}>
+        <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading team members...</span>
+      </div>
+    );
+  }
+
+  if (usersError) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '16px' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load team members.</span>
+        <Button onClick={refreshUsers} variant="secondary" size="sm">Retry</Button>
+      </div>
+    );
+  }
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -171,53 +206,62 @@ export default function Team() {
               <motion.div 
                 key={user.id} 
                 variants={cardVariants}
-                className="team-card"
-                whileHover={prefersReducedMotion ? {} : { y: -2 }}
-                transition={{ duration: 0.15 }}
+                className="team-member-card"
+                whileHover={prefersReducedMotion ? {} : { y: -4 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
               >
                 <div>
-                  {/* Avatar & status info */}
-                  <div className="team-card-header">
-                    <div className="team-card-info">
-                      <Avatar name={user.name} size="lg" />
-                      <div style={{ minWidth: 0, lineHeight: 1.2 }}>
-                        <h3 className="team-card-name">{user.name}</h3>
-                        <p className="team-card-role">{user.role}</p>
+                  {/* Identity Header */}
+                  <div className="team-member-header">
+                    <div style={{ display: 'flex', gap: '16px', minWidth: 0 }}>
+                      <div className="team-member-avatar-wrapper">
+                        <div className="team-member-avatar-ring">
+                          <Avatar name={user.name} size="lg" />
+                        </div>
+                        <span className={`team-member-presence-dot ${user.status === 'Active' ? 'active' : 'away'}`} />
+                      </div>
+
+                      <div className="team-member-identity">
+                        <h3 className="team-member-name">{user.name}</h3>
+                        <span className="team-member-role">{user.role}</span>
+                        <span className="team-member-email">{user.email}</span>
                       </div>
                     </div>
-                    <span 
-                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                        user.status === 'Active' 
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-100' 
-                          : 'bg-amber-50 text-amber-700 border-amber-100'
-                      }`}
-                    >
-                      {user.status}
+
+                    <span className={`team-member-status ${user.status === 'Active' ? 'active' : 'away'}`}>
+                      ● {user.status}
                     </span>
                   </div>
 
-                  {/* Contact Info */}
-                  <div className="team-card-email">
-                    <Mail size={14} style={{ color: 'var(--color-text-muted)' }} />
-                    <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>{user.email}</span>
+                  {/* Understated metric strip */}
+                  <div className="team-member-metrics">
+                    <div className="team-member-metric">
+                      <span className="team-member-metric-label">Projects</span>
+                      <span className="team-member-metric-value">{stats.projectsCount}</span>
+                    </div>
+                    <div className="team-member-metric">
+                      <span className="team-member-metric-label">Tasks</span>
+                      <span className="team-member-metric-value">{stats.tasksCount}</span>
+                    </div>
+                    <div className="team-member-metric">
+                      <span className="team-member-metric-label">Active</span>
+                      <span className="team-member-metric-value">{stats.inProgressCount}</span>
+                    </div>
                   </div>
                 </div>
 
-                {/* Statistics Footer */}
-                <div className="team-card-stats">
-                  <div className="team-card-stat-box">
-                    <span className="team-card-stat-label">
-                      <Briefcase size={12} style={{ color: 'var(--color-text-muted)' }} /> Projects
-                    </span>
-                    <span className="team-card-stat-value">{stats.projectsCount}</span>
-                  </div>
-
-                  <div className="team-card-stat-box">
-                    <span className="team-card-stat-label">
-                      <FileText size={12} style={{ color: 'var(--color-text-muted)' }} /> Tasks
-                    </span>
-                    <span className="team-card-stat-value">{stats.tasksCount}</span>
-                  </div>
+                {/* Footer status line & actionCircular button */}
+                <div className="team-member-footer">
+                  <span className="team-member-activity-signal">
+                    {stats.dueTasksCount > 0 
+                      ? `${stats.dueTasksCount} task${stats.dueTasksCount !== 1 ? 's' : ''} due soon`
+                      : 'No urgent deadlines'
+                    }
+                  </span>
+                  
+                  <button className="team-member-action" type="button" aria-label="View Profile details">
+                    <ArrowUpRight size={14} />
+                  </button>
                 </div>
               </motion.div>
             );
@@ -225,8 +269,8 @@ export default function Team() {
         </motion.div>
       ) : (
         <EmptyState 
-          title="Your workspace is empty." 
-          description="Invite teammates to start collaborating." 
+          title="No team members found." 
+          description="Try changing your search terms or invite teammates to start collaborating." 
           action={
             <Button onClick={() => setIsInviteOpen(true)} variant="secondary" size="sm">
               Invite Member

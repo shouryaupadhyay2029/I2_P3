@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, Search, Calendar, Folder, CheckSquare } from 'lucide-react';
+import { Plus, Search, Calendar, Folder, CheckSquare, X, ChevronDown, Check } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import StatusBadge from '../components/ui/StatusBadge';
@@ -11,7 +11,19 @@ import Modal from '../components/ui/Modal';
 import ProjectDetail from './ProjectDetail';
 
 export default function Projects() {
-  const { projects, tasks, users, addProject } = useWorkspace();
+  const { 
+    projects, 
+    tasks, 
+    users, 
+    addProject, 
+    loadingProjects, 
+    projectsError, 
+    refreshProjects 
+  } = useWorkspace();
+
+  useEffect(() => {
+    refreshProjects();
+  }, [refreshProjects]);
   
   const [selectedProjectId, setSelectedProjectId] = useState(null);
   
@@ -27,6 +39,20 @@ export default function Projects() {
   const [newProjDueDate, setNewProjDueDate] = useState('');
   const [newProjStatus, setNewProjStatus] = useState('Planning');
   const [selectedMembers, setSelectedMembers] = useState([]);
+  
+  const [nameError, setNameError] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+
+  // Close modal on ESC key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isNewProjOpen) {
+        setIsNewProjOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isNewProjOpen]);
 
   // Stats calculation
   const getProjectStats = (projId) => {
@@ -40,24 +66,35 @@ export default function Projects() {
     };
   };
 
-  const handleCreateProject = (e) => {
+  const handleCreateProject = async (e) => {
     e.preventDefault();
-    if (newProjName.trim() === '') return;
+    setNameError('');
+    if (newProjName.trim() === '') {
+      setNameError('Project name is required.');
+      return;
+    }
     
-    addProject({
-      name: newProjName,
-      description: newProjDesc,
-      status: newProjStatus,
-      dueDate: newProjDueDate || new Date().toISOString().split('T')[0],
-      members: selectedMembers.length > 0 ? selectedMembers : [users[0]?.id]
-    });
+    setIsCreating(true);
+    try {
+      await addProject({
+        name: newProjName,
+        description: newProjDesc,
+        status: newProjStatus,
+        dueDate: newProjDueDate || new Date().toISOString().split('T')[0],
+        members: selectedMembers
+      });
 
-    setNewProjName('');
-    setNewProjDesc('');
-    setNewProjDueDate('');
-    setNewProjStatus('Planning');
-    setSelectedMembers([]);
-    setIsNewProjOpen(false);
+      setNewProjName('');
+      setNewProjDesc('');
+      setNewProjDueDate('');
+      setNewProjStatus('Planning');
+      setSelectedMembers([]);
+      setIsNewProjOpen(false);
+    } catch (err) {
+      setNameError(err.response?.data?.message || 'Failed to create project.');
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const toggleMemberSelection = (userId) => {
@@ -120,6 +157,25 @@ export default function Projects() {
         projectId={selectedProjectId}
         onBack={() => setSelectedProjectId(null)}
       />
+    );
+  }
+
+  // Loading / Error states
+  if (loadingProjects) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '12px' }}>
+        <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading projects...</span>
+      </div>
+    );
+  }
+
+  if (projectsError) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '16px' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load projects.</span>
+        <Button onClick={refreshProjects} variant="secondary" size="sm">Retry</Button>
+      </div>
     );
   }
 
@@ -193,8 +249,18 @@ export default function Projects() {
         </div>
       </div>
 
-      {/* Projects Grid */}
-      {filteredProjects.length > 0 ? (
+      {/* Projects Grid / Loading / Error */}
+      {loadingProjects ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '12px' }}>
+          <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+          <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading projects...</span>
+        </div>
+      ) : projectsError ? (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '16px' }}>
+          <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load projects.</span>
+          <Button onClick={() => refreshProjects()} variant="secondary" size="sm">Retry</Button>
+        </div>
+      ) : filteredProjects.length > 0 ? (
         <motion.div 
           className="projects-grid"
           variants={containerVariants}
@@ -286,7 +352,7 @@ export default function Projects() {
       ) : (
         <EmptyState 
           title="No projects yet." 
-          description="Create a project to organize your team's work." 
+          description="Create your first project to start organizing your work." 
           action={
             <Button onClick={() => setIsNewProjOpen(true)} variant="secondary" size="sm">
               Create Project
@@ -296,107 +362,212 @@ export default function Projects() {
       )}
 
       {/* New Project Creator Modal */}
-      <Modal isOpen={isNewProjOpen} onClose={() => setIsNewProjOpen(false)} title="Create New Project" size="md">
-        <form onSubmit={handleCreateProject} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <Input
-            label="Project Name"
-            required
-            value={newProjName}
-            onChange={(e) => setNewProjName(e.target.value)}
-            placeholder="e.g. Mobile Application V2"
-          />
-
-          <div>
-            <label className="form-label">Description</label>
-            <textarea
-              value={newProjDesc}
-              onChange={(e) => setNewProjDesc(e.target.value)}
-              placeholder="Provide a detailed description of the project objective..."
-              style={{
-                width: '100%',
-                padding: '8px 12px',
-                border: '1px solid var(--color-border-strong)',
-                borderRadius: 'var(--radius-md)',
-                fontSize: '14px',
-                backgroundColor: 'var(--color-surface-primary)',
-                color: 'var(--color-text-primary)',
-                resize: 'vertical',
-                minHeight: '80px',
-                outline: 'none'
-              }}
+      <AnimatePresence>
+        {isNewProjOpen && (
+          <div className="project-modal-overlay">
+            {/* Backdrop */}
+            <motion.div
+              className="project-modal-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsNewProjOpen(false)}
             />
-          </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-            <div>
-              <label className="form-label">Status</label>
-              <select
-                value={newProjStatus}
-                onChange={(e) => setNewProjStatus(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '8px 12px',
-                  border: '1px solid var(--color-border-strong)',
-                  borderRadius: 'var(--radius-md)',
-                  fontSize: '14px',
-                  backgroundColor: 'var(--color-surface-primary)',
-                  color: 'var(--color-text-primary)',
-                  cursor: 'pointer',
-                  outline: 'none'
-                }}
-              >
-                <option value="Planning">Planning</option>
-                <option value="Active">Active</option>
-                <option value="Completed">Completed</option>
-                <option value="On Hold">On Hold</option>
-              </select>
-            </div>
+            {/* Modal Box */}
+            <motion.div
+              className="project-create-modal"
+              initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 8, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: prefersReducedMotion ? 0 : 8, scale: 0.97 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {/* Header */}
+              <div className="project-modal-header">
+                <span className="project-modal-eyebrow">New Project</span>
+                <h3 className="project-modal-title">Create a project</h3>
+                <p className="project-modal-description">
+                  Set up the workspace, define the deadline, and bring your team together.
+                </p>
+                <button
+                  type="button"
+                  className="project-modal-close-btn"
+                  onClick={() => setIsNewProjOpen(false)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
 
-            <Input
-              type="date"
-              label="Due Date"
-              value={newProjDueDate}
-              onChange={(e) => setNewProjDueDate(e.target.value)}
-            />
-          </div>
+              {/* Form Content */}
+              <form onSubmit={handleCreateProject} className="project-form">
+                
+                {/* Project Name */}
+                <div className="project-field">
+                  <label className="project-field-label">
+                    Project name
+                    <input
+                      type="text"
+                      className={`project-name-input ${nameError ? 'error' : ''}`}
+                      placeholder="e.g. Website Redesign"
+                      value={newProjName}
+                      onChange={(e) => {
+                        setNewProjName(e.target.value);
+                        if (nameError) setNameError('');
+                      }}
+                    />
+                  </label>
+                  {nameError && (
+                    <span style={{ fontSize: '11px', color: '#EF4444', fontWeight: 600 }}>{nameError}</span>
+                  )}
+                </div>
 
-          <div>
-            <label className="form-label">Team Members</label>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '8px',
-              maxHeight: '120px',
-              overflowY: 'auto',
-              border: '1px solid var(--color-border-strong)',
-              borderRadius: 'var(--radius-md)',
-              padding: '8px 12px',
-              backgroundColor: 'var(--color-surface-primary)'
-            }}>
-              {users.map((u) => (
-                <label key={u.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--color-text-primary)', cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={selectedMembers.includes(u.id)}
-                    onChange={() => toggleMemberSelection(u.id)}
-                    className="task-checkbox-input"
-                  />
-                  <span>{u.name}</span>
-                </label>
-              ))}
-            </div>
-          </div>
+                {/* Description */}
+                <div className="project-field">
+                  <label className="project-field-label">
+                    Description
+                    <span className="project-field-helper">What are you building and why?</span>
+                    <textarea
+                      className="project-description-textarea"
+                      placeholder="Provide a detailed description of the project objective..."
+                      value={newProjDesc}
+                      onChange={(e) => setNewProjDesc(e.target.value)}
+                    />
+                  </label>
+                </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', paddingTop: '16px', borderTop: '1px solid var(--color-border-subtle)' }}>
-            <Button type="button" variant="secondary" onClick={() => setIsNewProjOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit">
-              Create Project
-            </Button>
+                {/* Setup Row */}
+                <div className="project-setup-row">
+                  {/* Status selection */}
+                  <div className="project-field">
+                    <label className="project-field-label">
+                      Status
+                      <div className="project-select-wrapper">
+                        <select
+                          className="project-select"
+                          value={newProjStatus}
+                          onChange={(e) => setNewProjStatus(e.target.value)}
+                        >
+                          <option value="Planning">Planning</option>
+                          <option value="Active">Active</option>
+                          <option value="Completed">Completed</option>
+                          <option value="On Hold">On Hold</option>
+                        </select>
+                        <ChevronDown size={14} className="project-select-chevron" />
+                      </div>
+                    </label>
+                  </div>
+
+                  {/* Due Date */}
+                  <div className="project-field">
+                    <label className="project-field-label">
+                      Due date
+                      <div className="project-date-input-wrapper">
+                        <input
+                          type="date"
+                          className="project-date-input"
+                          value={newProjDueDate}
+                          onChange={(e) => setNewProjDueDate(e.target.value)}
+                        />
+                        <Calendar size={14} className="project-date-icon" />
+                      </div>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Team Members */}
+                <div className="project-field">
+                  <label className="project-field-label">
+                    Team members
+                    <span className="project-field-helper">Who should have access to this project?</span>
+                  </label>
+
+                  <div className="project-team-selector">
+                    {users.map((member) => {
+                      const isSelected = selectedMembers.includes(member.id);
+                      return (
+                        <div
+                          key={member.id}
+                          className={`project-member-option ${isSelected ? 'selected' : ''}`}
+                          onClick={() => toggleMemberSelection(member.id)}
+                        >
+                          <div className="project-member-profile">
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => {}} // toggled by outer click
+                              className="task-checkbox-input"
+                            />
+                            <Avatar name={member.name} size="xs" />
+                            <div className="project-member-name-role">
+                              <span className="project-member-name">{member.name}</span>
+                              <span className="project-member-role">{member.role}</span>
+                            </div>
+                          </div>
+                          {isSelected && <Check size={14} style={{ color: 'var(--color-text-primary)' }} />}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected members avatar summary */}
+                  {selectedMembers.length > 0 && (
+                    <div className="project-selected-summary">
+                      <div className="project-selected-avatars">
+                        {users
+                          .filter((u) => selectedMembers.includes(u.id))
+                          .slice(0, 3)
+                          .map((u) => (
+                            <Avatar
+                              key={u.id}
+                              name={u.name}
+                              size="xs"
+                              className="project-selected-avatar"
+                            />
+                          ))}
+                      </div>
+                      {selectedMembers.length > 3 && (
+                        <span className="project-selected-badge">
+                          +{selectedMembers.length - 3} selected
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer buttons */}
+                <div className="project-modal-footer">
+                  <span className="project-modal-footer-left">Esc to cancel</span>
+                  <div className="project-modal-footer-right">
+                    <button
+                      type="button"
+                      className="project-modal-btn-cancel"
+                      onClick={() => setIsNewProjOpen(false)}
+                      disabled={isCreating}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="project-modal-btn-submit"
+                      disabled={isCreating}
+                    >
+                      {isCreating ? (
+                        <>
+                          <div className="project-spinner" />
+                          <span>Creating…</span>
+                        </>
+                      ) : (
+                        <span>Create Project</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+              </form>
+            </motion.div>
           </div>
-        </form>
-      </Modal>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

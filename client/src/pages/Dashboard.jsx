@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { motion } from 'framer-motion';
@@ -23,7 +23,13 @@ export default function Dashboard() {
     users, 
     currentUser, 
     updateTaskStatus, 
-    addTask 
+    addTask,
+    loadingProjects,
+    projectsError,
+    refreshProjects,
+    loadingTasks,
+    tasksError,
+    refreshTasks
   } = useWorkspace();
   
   const navigate = useNavigate();
@@ -40,16 +46,16 @@ export default function Dashboard() {
   const [newPriority, setNewPriority] = useState('Medium');
   const [newDueDate, setNewDueDate] = useState('');
 
-  // Calculations
+  // Calculations normalized to real assignee and status
   const myTasks = tasks.filter((t) => t.assigneeId === currentUser?.id);
   const myActiveTasks = myTasks.filter((t) => t.status !== 'Completed');
-  const myTasksCount = myActiveTasks.length;
-  const inProgressCount = tasks.filter((t) => t.status === 'In Progress').length;
-  const completedCount = tasks.filter((t) => t.status === 'Completed').length;
+  const myTasksCount = myTasks.length;
+  const inProgressCount = tasks.filter((t) => t.assigneeId === currentUser?.id && t.status === 'In Progress').length;
+  const completedCount = tasks.filter((t) => t.assigneeId === currentUser?.id && t.status === 'Completed').length;
 
-  const today = new Date().toISOString().split('T')[0];
+  const todayStr = new Date().toISOString().split('T')[0];
   const overdueCount = tasks.filter(
-    (t) => t.dueDate && t.dueDate < today && t.status !== 'Completed'
+    (t) => t.assigneeId === currentUser?.id && t.dueDate && t.dueDate.split('T')[0] < todayStr && t.status !== 'Completed'
   ).length;
 
   // Resolve project name and assignee for task list
@@ -102,20 +108,46 @@ export default function Dashboard() {
     };
   };
 
-  const handleCreateTask = (e) => {
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+
+  // Sync default options when project/users resolve
+  useEffect(() => {
+    if (!newProject && projects.length > 0) {
+      setNewProject(projects[0].id);
+    }
+  }, [projects, newProject]);
+
+  useEffect(() => {
+    if (!newAssignee && users.length > 0) {
+      setNewAssignee(users[0].id);
+    }
+  }, [users, newAssignee]);
+
+  const handleCreateTask = async (e) => {
     e.preventDefault();
+    setCreateError('');
     if (newTitle.trim() === '') return;
-    addTask({
-      title: newTitle,
-      description: newDesc,
-      projectId: newProject,
-      assigneeId: newAssignee,
-      priority: newPriority,
-      dueDate: newDueDate || new Date().toISOString().split('T')[0]
-    });
-    setNewTitle('');
-    setNewDesc('');
-    setIsNewTaskOpen(false);
+    
+    setIsCreating(true);
+    try {
+      await addTask({
+        title: newTitle,
+        description: newDesc,
+        projectId: newProject,
+        assigneeId: newAssignee,
+        priority: newPriority,
+        dueDate: newDueDate || new Date().toISOString().split('T')[0]
+      });
+      setNewTitle('');
+      setNewDesc('');
+      setNewDueDate('');
+      setIsNewTaskOpen(false);
+    } catch (err) {
+      setCreateError(err.response?.data?.message || 'Failed to create task.');
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   // Animation variants
@@ -142,6 +174,25 @@ export default function Dashboard() {
       }
     }
   };
+
+  // Loading / Error overlays
+  if (loadingProjects || loadingTasks) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '12px' }}>
+        <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading dashboard...</span>
+      </div>
+    );
+  }
+
+  if (projectsError || tasksError) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '16px' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load dashboard data.</span>
+        <Button onClick={() => { refreshProjects(); refreshTasks(); }} variant="secondary" size="sm">Retry</Button>
+      </div>
+    );
+  }
 
   return (
     <motion.div 
@@ -276,8 +327,8 @@ export default function Dashboard() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <EmptyState 
-                    title="You're all caught up." 
-                    description="No tasks need your attention right now." 
+                    title="No tasks yet." 
+                    description="Create your first task to start tracking work." 
                   />
                   <div style={{ display: 'flex', justifyContent: 'center' }}>
                     <Button onClick={() => setIsNewTaskOpen(true)} variant="secondary" size="sm">
@@ -536,12 +587,16 @@ export default function Dashboard() {
             />
           </div>
 
+          {createError && (
+            <div style={{ color: '#EF4444', fontSize: '12px', fontWeight: 500 }}>{createError}</div>
+          )}
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', paddingTop: '16px', borderTop: '1px solid var(--color-border-subtle)' }}>
-            <Button type="button" variant="secondary" onClick={() => setIsNewTaskOpen(false)}>
+            <Button type="button" variant="secondary" onClick={() => setIsNewTaskOpen(false)} disabled={isCreating}>
               Cancel
             </Button>
-            <Button type="submit">
-              Create Task
+            <Button type="submit" disabled={isCreating}>
+              {isCreating ? 'Creating...' : 'Create Task'}
             </Button>
           </div>
         </form>

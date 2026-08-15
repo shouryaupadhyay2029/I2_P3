@@ -1,15 +1,16 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import TaskDetailModal from '../components/tasks/TaskDetailModal';
+import Button from '../components/ui/Button';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock } from 'lucide-react';
 
 export default function Calendar() {
-  const { tasks } = useWorkspace();
+  const { tasks, loadingTasks, tasksError, refreshTasks } = useWorkspace();
   const [selectedTaskId, setSelectedTaskId] = useState(null);
 
-  // Current calendar date pointer (Default to August 2026 for mock data consistency)
-  const [currentDate, setCurrentDate] = useState(new Date(2026, 7, 12));
+  // Current calendar date pointer (Default to current real today's date)
+  const [currentDate, setCurrentDate] = useState(new Date());
 
   const year = currentDate.getFullYear();
   const month = currentDate.getMonth();
@@ -40,15 +41,14 @@ export default function Calendar() {
   };
 
   const resetToToday = () => {
-    // Reset to mock dataset date base
-    setCurrentDate(new Date(2026, 7, 12));
+    setCurrentDate(new Date());
   };
 
   const getTasksForDate = (dateNum) => {
     const formattedMonth = String(month + 1).padStart(2, '0');
     const formattedDate = String(dateNum).padStart(2, '0');
     const dateStr = `${year}-${formattedMonth}-${formattedDate}`;
-    return tasks.filter((t) => t.dueDate === dateStr);
+    return tasks.filter((t) => t.dueDate && t.dueDate.split('T')[0] === dateStr);
   };
 
   // Generate grid cells
@@ -69,11 +69,30 @@ export default function Calendar() {
     .slice(0, 5);
 
   const isToday = (dayNum) => {
-    // Check against mock today "12 August 2026"
-    return year === 2026 && month === 7 && dayNum === 12;
+    const now = new Date();
+    return year === now.getFullYear() && month === now.getMonth() && dayNum === now.getDate();
   };
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Loading / Error states
+  if (loadingTasks) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '12px' }}>
+        <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading calendar data...</span>
+      </div>
+    );
+  }
+
+  if (tasksError) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '16px' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load calendar data.</span>
+        <Button onClick={refreshTasks} variant="secondary" size="sm">Retry</Button>
+      </div>
+    );
+  }
 
   return (
     <motion.div 
@@ -104,13 +123,13 @@ export default function Calendar() {
             </div>
             
             <div className="calendar-nav-buttons">
-              <button onClick={prevMonth} className="calendar-nav-btn">
+              <button onClick={prevMonth} className="calendar-nav-btn" aria-label="Previous Month">
                 <ChevronLeft size={16} />
               </button>
-              <button onClick={resetToToday} className="calendar-nav-btn" style={{ fontSize: '11px', fontWeight: 600, padding: '6px 12px' }}>
+              <button onClick={resetToToday} className="calendar-nav-btn" style={{ fontSize: '11px', fontWeight: 600, padding: '6px 12px' }} aria-label="Reset to Today">
                 Today
               </button>
-              <button onClick={nextMonth} className="calendar-nav-btn">
+              <button onClick={nextMonth} className="calendar-nav-btn" aria-label="Next Month">
                 <ChevronRight size={16} />
               </button>
             </div>
@@ -190,7 +209,7 @@ export default function Calendar() {
               ))
             ) : (
               <p style={{ fontStyle: 'italic', fontSize: '12px', color: 'var(--color-text-muted)', margin: 0 }}>
-                No pending deadlines.
+                No deadlines for this month.
               </p>
             )}
           </div>

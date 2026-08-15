@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -16,7 +16,20 @@ import TaskDetailModal from '../components/tasks/TaskDetailModal';
 import Modal from '../components/ui/Modal';
 
 export default function Tasks() {
-  const { tasks, projects, users, addTask, updateTaskStatus } = useWorkspace();
+  const { 
+    tasks, 
+    projects, 
+    users, 
+    addTask, 
+    updateTaskStatus,
+    loadingTasks,
+    tasksError,
+    refreshTasks
+  } = useWorkspace();
+
+  useEffect(() => {
+    refreshTasks();
+  }, [refreshTasks]);
 
   // Search & Filter State
   const [search, setSearch] = useState('');
@@ -38,6 +51,21 @@ export default function Tasks() {
   const [newPriority, setNewPriority] = useState('Medium');
   const [newDueDate, setNewDueDate] = useState('');
   const [newTagsInput, setNewTagsInput] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+
+  // Sync default options when project/users resolve
+  useEffect(() => {
+    if (!newProject && projects.length > 0) {
+      setNewProject(projects[0].id);
+    }
+  }, [projects, newProject]);
+
+  useEffect(() => {
+    if (!newAssignee && users.length > 0) {
+      setNewAssignee(users[0].id);
+    }
+  }, [users, newAssignee]);
 
   // Helper resolvers
   const getProjectName = (projectId) => {
@@ -49,8 +77,9 @@ export default function Tasks() {
     return users.find((u) => u.id === assigneeId);
   };
 
-  const handleCreateTask = (e) => {
+  const handleCreateTask = async (e) => {
     e.preventDefault();
+    setCreateError('');
     if (newTitle.trim() === '') return;
     
     const tagsArray = newTagsInput
@@ -58,21 +87,28 @@ export default function Tasks() {
       .map(tag => tag.trim())
       .filter(Boolean);
 
-    addTask({
-      title: newTitle,
-      description: newDesc,
-      projectId: newProject,
-      assigneeId: newAssignee,
-      priority: newPriority,
-      dueDate: newDueDate || new Date().toISOString().split('T')[0],
-      tags: tagsArray
-    });
+    setIsCreating(true);
+    try {
+      await addTask({
+        title: newTitle,
+        description: newDesc,
+        projectId: newProject,
+        assigneeId: newAssignee,
+        priority: newPriority,
+        dueDate: newDueDate || new Date().toISOString().split('T')[0],
+        tags: tagsArray
+      });
 
-    setNewTitle('');
-    setNewDesc('');
-    setNewTagsInput('');
-    setNewDueDate('');
-    setIsNewTaskOpen(false);
+      setNewTitle('');
+      setNewDesc('');
+      setNewTagsInput('');
+      setNewDueDate('');
+      setIsNewTaskOpen(false);
+    } catch (err) {
+      setCreateError(err.response?.data?.message || 'Failed to create task.');
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   const handleClearFilters = () => {
@@ -156,6 +192,25 @@ export default function Tasks() {
       transition: { duration: 0.2, ease: [0.16, 1, 0.3, 1] }
     }
   };
+
+  // Loading / Error states
+  if (loadingTasks) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '12px' }}>
+        <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading tasks...</span>
+      </div>
+    );
+  }
+
+  if (tasksError) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '16px' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load tasks.</span>
+        <Button onClick={refreshTasks} variant="secondary" size="sm">Retry</Button>
+      </div>
+    );
+  }
 
   return (
     <motion.div 
@@ -324,7 +379,17 @@ export default function Tasks() {
 
       {/* Task List container */}
       <div className="tasks-list-container">
-        {filteredTasks.length > 0 ? (
+        {loadingTasks ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '12px' }}>
+            <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading tasks...</span>
+          </div>
+        ) : tasksError ? (
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '16px' }}>
+            <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Unable to load tasks.</span>
+            <Button onClick={() => refreshTasks()} variant="secondary" size="sm">Retry</Button>
+          </div>
+        ) : filteredTasks.length > 0 ? (
           <motion.table 
             className="tasks-table"
             initial="hidden"
@@ -417,7 +482,7 @@ export default function Tasks() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '32px 0' }}>
             <EmptyState 
               title="No tasks found." 
-              description="Try changing your filters or create a new task." 
+              description="Create a task to start tracking work." 
             />
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <Button onClick={() => setIsNewTaskOpen(true)} variant="secondary" size="sm">
@@ -556,12 +621,16 @@ export default function Tasks() {
             placeholder="e.g. frontend, bug, api"
           />
 
+          {createError && (
+            <div style={{ color: '#EF4444', fontSize: '12px', fontWeight: 500 }}>{createError}</div>
+          )}
+
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', paddingTop: '16px', borderTop: '1px solid var(--color-border-subtle)' }}>
-            <Button type="button" variant="secondary" onClick={() => setIsNewTaskOpen(false)}>
+            <Button type="button" variant="secondary" onClick={() => setIsNewTaskOpen(false)} disabled={isCreating}>
               Cancel
             </Button>
-            <Button type="submit">
-              Create Task
+            <Button type="submit" disabled={isCreating}>
+              {isCreating ? 'Creating...' : 'Create Task'}
             </Button>
           </div>
         </form>

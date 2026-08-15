@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useWorkspace } from '../context/WorkspaceContext';
+import projectService from '../services/projectService';
 import { motion } from 'framer-motion';
 import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
@@ -11,22 +12,66 @@ import { ArrowLeft, Calendar, CheckSquare, Clock } from 'lucide-react';
 
 export default function ProjectDetail({ projectId, onBack }) {
   const { 
-    projects, 
     tasks, 
     users, 
     activities, 
     updateTaskStatus 
   } = useWorkspace();
 
+  const [project, setProject] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedTaskId, setSelectedTaskId] = useState(null);
 
-  // Resolve project details
-  const project = projects.find((p) => p.id === projectId);
-  if (!project) return null;
+  useEffect(() => {
+    let active = true;
+    const fetchProjectDetail = async () => {
+      setLoading(true);
+      setError(false);
+      try {
+        const res = await projectService.getProject(projectId);
+        if (active && res.success && res.project) {
+          setProject(res.project);
+        }
+      } catch (err) {
+        if (active) {
+          setError(true);
+        }
+        console.error('Failed to load project details:', err.message);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchProjectDetail();
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '12px' }}>
+        <div className="project-spinner" style={{ width: '28px', height: '28px', borderTopColor: 'var(--landing-text)', borderRightColor: 'rgba(0,0,0,0.05)', borderBottomColor: 'rgba(0,0,0,0.05)', borderLeftColor: 'rgba(0,0,0,0.05)' }} />
+        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Loading project details...</span>
+      </div>
+    );
+  }
+
+  if (error || !project) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '400px', gap: '16px' }}>
+        <span style={{ fontSize: '13px', fontWeight: 600, color: '#EF4444' }}>Failed to load project details.</span>
+        <Button onClick={onBack} variant="secondary" size="sm">Go Back</Button>
+      </div>
+    );
+  }
 
   const projectTasks = tasks.filter((t) => t.projectId === projectId);
-  const projectMembers = users.filter((u) => project.members.includes(u.id));
+  const projectMembers = project.members || [];
 
   // Task statistics
   const totalTasks = projectTasks.length;
@@ -229,7 +274,7 @@ export default function ProjectDetail({ projectId, onBack }) {
                       <p className="project-team-card-email">{member.email}</p>
                     </div>
                   </div>
-                  <span className={`project-team-card-status ${member.status === 'Active' ? 'active' : 'away'}`} />
+                  <span className={`project-team-card-status ${(member.status || 'Active') === 'Active' ? 'active' : 'away'}`} />
                 </div>
               ))}
             </div>

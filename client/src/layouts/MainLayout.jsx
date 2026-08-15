@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   LayoutGrid, CheckSquare, FolderKanban, Users, Calendar, 
@@ -9,13 +10,13 @@ import {
 import Avatar from '../components/ui/Avatar';
 
 export default function MainLayout() {
-  const { currentUser, logoutUser } = useWorkspace();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
   const handleLogout = () => {
-    logoutUser();
+    logout();
     navigate('/login');
   };
 
@@ -36,13 +37,7 @@ export default function MainLayout() {
 
   const breadcrumbs = getBreadcrumbs();
 
-  React.useEffect(() => {
-    if (!currentUser) {
-      navigate('/login');
-    }
-  }, [currentUser, navigate]);
-
-  if (!currentUser) {
+  if (!user) {
     return null;
   }
 
@@ -116,10 +111,10 @@ export default function MainLayout() {
 
         <div className="profile-card">
           <div className="profile-info">
-            <Avatar name={currentUser.name} size="xs" className="shrink-0" />
+            <Avatar name={user.name} size="xs" className="shrink-0" />
             <div className="profile-details">
-              <p className="profile-name">{currentUser.name}</p>
-              <p className="profile-role">{currentUser.role}</p>
+              <p className="profile-name">{user.name}</p>
+              <p className="profile-role">{user.role}</p>
             </div>
           </div>
           <button 
@@ -233,7 +228,7 @@ export default function MainLayout() {
             </button>
 
             {/* Profile Avatar */}
-            <Avatar name={currentUser.name} size="sm" className="cursor-pointer" />
+            <Avatar name={user.name} size="sm" className="cursor-pointer" />
           </div>
         </header>
 

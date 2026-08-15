@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
-import { useWorkspace } from '../context/WorkspaceContext';
+import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { login } = useWorkspace();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,12 +30,13 @@ export default function Login() {
     }
 
     // Call Context login trigger
-    const success = login(email, password);
-    if (success) {
-      navigate('/dashboard');
-    } else {
-      setValidationError('Invalid email or password.');
-    }
+    login(email, password).then((res) => {
+      if (res.success) {
+        navigate('/dashboard');
+      } else {
+        setValidationError(res.message || 'Invalid email or password.');
+      }
+    });
   };
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

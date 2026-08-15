@@ -834,3 +834,174 @@
     align-items: flex-start;
   }
 }
+
+/* -------------------------------------------------- */
+/* CONTINUOUS PRODUCT PREVIEW MOTION SYSTEM KEYFRAMES */
+/* -------------------------------------------------- */
+
+/* 1. Background glow shift */
+@keyframes glow-shift {
+  0%, 100% { transform: translate(-50%, -15%) scale(1); }
+  50% { transform: translate(-48%, -18%) scale(1.03); }
+}
+
+.landing-radial-glow {
+  animation: glow-shift 24s ease-in-out infinite;
+}
+
+/* 2. Main preview frame floating motion */
+@keyframes frame-float {
+  0%, 100% {
+    transform: perspective(1000px) rotateX(1deg) translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: perspective(1000px) rotateX(1deg) translate3d(2px, -8px, 0) rotate(0.15deg);
+  }
+}
+
+/* 5. Edge / material border-glow highlight */
+@keyframes border-glow {
+  0%, 100% {
+    border-top-color: rgba(255, 255, 255, 0.85);
+    border-bottom-color: rgba(17, 17, 17, 0.12);
+  }
+  50% {
+    border-top-color: rgba(255, 255, 255, 0.95);
+    border-bottom-color: rgba(17, 17, 17, 0.08);
+  }
+}
+
+.landing-preview-frame {
+  transform-style: preserve-3d;
+  animation: 
+    frame-float 11s ease-in-out infinite,
+    border-glow 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* 4. Moving light sweep reflection */
+.landing-preview-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    105deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.03) 45%,
+    rgba(255, 255, 255, 0.08) 50%,
+    rgba(255, 255, 255, 0.03) 55%,
+    transparent 80%
+  );
+  background-size: 200% 100%;
+  background-position-x: 150%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+@keyframes light-sweep {
+  0% { background-position-x: 160%; }
+  100% { background-position-x: -60%; }
+}
+
+.landing-preview-frame::after {
+  animation: light-sweep 12s linear infinite;
+}
+
+/* 6. Floating Stat Cards - different durations/phases & micro-shadows */
+@keyframes card-1-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+  50% {
+    transform: translate3d(3px, -10px, 12px);
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.06);
+    border-color: rgba(0, 0, 0, 0.12);
+  }
+}
+
+.floating-card-1 {
+  animation: card-1-float 7.5s ease-in-out infinite !important;
+  will-change: transform, box-shadow;
+}
+
+@keyframes card-2-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+    border-color: rgba(0, 0, 0, 0.08);
+  }
+  50% {
+    transform: translate3d(-3px, 8px, 6px);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+    border-color: rgba(0, 0, 0, 0.06);
+  }
+}
+
+.floating-card-2 {
+  animation: card-2-float 8.7s ease-in-out infinite !important;
+  will-change: transform, box-shadow;
+}
+
+@keyframes card-3-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.03);
+  }
+  50% {
+    transform: translate3d(0, -6px, 8px);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.05);
+  }
+}
+
+.floating-card-3 {
+  animation: card-3-float 10.2s ease-in-out infinite !important;
+  will-change: transform, box-shadow;
+}
+
+/* 3. Dashboard Interior Motion */
+@keyframes pulse-light {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.mockup-line {
+  animation: pulse-light 4s ease-in-out infinite;
+}
+
+/* 13. ACCESSIBILITY */
+@media (prefers-reduced-motion: reduce) {
+  .landing-radial-glow,
+  .landing-preview-frame,
+  .landing-preview-frame::after,
+  .floating-card-1,
+  .floating-card-2,
+  .floating-card-3,
+  .mockup-line {
+    animation: none !important;
+    transform: none !important;
+    box-shadow: var(--shadow-xs) !important;
+  }
+}
+
+/* 14. MOBILE */
+@media (max-width: 768px) {
+  @keyframes frame-float {
+    0%, 100% {
+      transform: perspective(1000px) rotateX(1deg) translate3d(0, 0, 0);
+    }
+    50% {
+      transform: perspective(1000px) rotateX(1deg) translate3d(0, -4px, 0);
+    }
+  }
+  .landing-preview-frame {
+    animation: frame-float 8s ease-in-out infinite !important;
+  }
+  .floating-card-1,
+  .floating-card-2,
+  .floating-card-3 {
+    animation: none !important;
+  }
+}

@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowLeft } from 'lucide-react';
-import { useWorkspace } from '../context/WorkspaceContext';
+import { useAuth } from '../context/AuthContext';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 
 export default function Register() {
   const navigate = useNavigate();
-  const { login } = useWorkspace(); // Mock login after signup
+  const { register } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -59,9 +59,14 @@ export default function Register() {
       return;
     }
 
-    // Simulate signup, auto-login, and navigate
-    login(email, password);
-    navigate('/dashboard');
+    // Call Context register trigger
+    register(name, email, password).then((res) => {
+      if (res.success) {
+        navigate('/dashboard');
+      } else {
+        setValidationError(res.message || 'Registration failed.');
+      }
+    });
   };
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

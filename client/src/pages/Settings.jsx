@@ -1,19 +1,19 @@
 import React, { useState } from 'react';
-import { useWorkspace } from '../context/WorkspaceContext';
+import { useAuth } from '../context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import { User, Shield, Bell, Settings as SettingsIcon, Check, Palette } from 'lucide-react';
 
 export default function Settings() {
-  const { currentUser } = useWorkspace();
+  const { user } = useAuth();
   const [activeSection, setActiveSection] = useState('profile');
   const [toastMessage, setToastMessage] = useState('');
 
   // Form State
-  const [profileName, setProfileName] = useState(currentUser?.name || 'Administrator');
-  const [profileEmail, setProfileEmail] = useState(currentUser?.email || 'admin@taskcollab.com');
-  const [profileRole, setProfileRole] = useState(currentUser?.role || 'Lead Designer');
+  const [profileName, setProfileName] = useState(user?.name || 'Administrator');
+  const [profileEmail, setProfileEmail] = useState(user?.email || 'admin@taskcollab.com');
+  const [profileRole, setProfileRole] = useState(user?.role || 'Lead Designer');
 
   const [workspaceName, setWorkspaceName] = useState('Personal Space');
   const [workspaceDesc, setWorkspaceDesc] = useState('Primary workspace for managing company projects, design sprints, and milestones.');
@@ -41,10 +41,10 @@ export default function Settings() {
 
   const handleProfileSave = (e) => {
     e.preventDefault();
-    if (currentUser) {
-      currentUser.name = profileName;
-      currentUser.email = profileEmail;
-      currentUser.role = profileRole;
+    if (user) {
+      user.name = profileName;
+      user.email = profileEmail;
+      user.role = profileRole;
     }
     triggerToast('Profile settings saved successfully.');
   };

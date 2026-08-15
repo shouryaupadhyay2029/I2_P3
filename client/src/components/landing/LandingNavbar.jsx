@@ -36,7 +36,6 @@ export default function LandingNavbar() {
           <li><a href="#how-it-works" className="landing-nav-link">How it Works</a></li>
           <li><a href="/projects" className="landing-nav-link">Projects</a></li>
           <li><a href="/team" className="landing-nav-link">Teams</a></li>
-          <li><a href="#pricing" className="landing-nav-link">Pricing</a></li>
         </ul>
 
         {/* Right buttons */}

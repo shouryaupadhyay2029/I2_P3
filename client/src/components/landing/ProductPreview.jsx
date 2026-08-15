@@ -1,10 +1,39 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Users, CheckSquare, Briefcase } from 'lucide-react';
 import FloatingStat from './FloatingStat';
 
 export default function ProductPreview() {
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // 8. 3D Parallax Rotation
+  const [coords, setCoords] = useState({ x: 0, y: 0 });
+  const [isHovered, setIsHovered] = useState(false);
+
+  const handleMouseMove = (e) => {
+    if (prefersReducedMotion || window.innerWidth < 768) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    setCoords({ x, y });
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    setCoords({ x: 0, y: 0 });
+  };
+
+  const rotateX = isHovered ? -coords.y * 3 : 0; // ±1.5deg max
+  const rotateY = isHovered ? coords.x * 4 : 0; // ±2deg max
+  const translateZ = isHovered ? 12 : 0;
+
+  const frameStyle = {
+    transform: isHovered
+      ? `perspective(1000px) rotateX(${1 + rotateX}deg) rotateY(${rotateY}deg) translate3d(0, 0, ${translateZ}px)`
+      : undefined,
+    transition: isHovered ? 'none' : 'transform 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
+  };
 
   return (
     <div className="landing-preview-container">
@@ -34,6 +63,9 @@ export default function ProductPreview() {
       {/* Main product mockup layout frame */}
       <motion.div 
         className="landing-preview-frame"
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        style={frameStyle}
         initial={{ opacity: 0, y: prefersReducedMotion ? 0 : 20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.6, ease: [0.16, 1, 0.3, 1] }}

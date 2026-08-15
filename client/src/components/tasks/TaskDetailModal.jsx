@@ -6,7 +6,8 @@ import Avatar from '../ui/Avatar';
 import StatusBadge from '../ui/StatusBadge';
 import PriorityBadge from '../ui/PriorityBadge';
 import Button from '../ui/Button';
-import { Calendar, User, Tag, CheckSquare, MessageSquare, Clock, Plus } from 'lucide-react';
+import { Calendar, User, Tag, CheckSquare, MessageSquare, Clock, Plus, X } from 'lucide-react';
+import taskService from '../../services/taskService';
 
 export default function TaskDetailModal({ taskId, isOpen, onClose }) {
   const { 
@@ -16,13 +17,42 @@ export default function TaskDetailModal({ taskId, isOpen, onClose }) {
     updateTaskStatus, 
     updateTaskPriority, 
     addCommentToTask, 
+    deleteCommentFromTask,
     toggleSubtask,
-    updateTaskDetails
+    updateTaskDetails,
+    currentUser
   } = useWorkspace();
 
   const [newComment, setNewComment] = useState('');
   const [newTag, setNewTag] = useState('');
   const [isEditingDesc, setIsEditingDesc] = useState(false);
+  const [comments, setComments] = useState([]);
+  const [loadingComments, setLoadingComments] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const fetchComments = async () => {
+      setLoadingComments(true);
+      try {
+        const res = await taskService.getTaskComments(taskId);
+        if (active && res.success) {
+          setComments(res.comments || []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch comments:', err.message);
+      } finally {
+        if (active) {
+          setLoadingComments(false);
+        }
+      }
+    };
+    if (isOpen && taskId) {
+      fetchComments();
+    }
+    return () => {
+      active = false;
+    };
+  }, [taskId, isOpen]);
 
   const task = tasks.find((t) => t.id === taskId);
   if (!task) return null;
@@ -38,11 +68,27 @@ export default function TaskDetailModal({ taskId, isOpen, onClose }) {
     updateTaskPriority(task.id, e.target.value);
   };
 
-  const handleAddComment = (e) => {
+  const handleAddComment = async (e) => {
     e.preventDefault();
     if (newComment.trim() === '') return;
-    addCommentToTask(task.id, newComment.trim());
-    setNewComment('');
+    try {
+      const comment = await addCommentToTask(task.id, newComment.trim());
+      if (comment) {
+        setComments((prev) => [...prev, comment]);
+      }
+      setNewComment('');
+    } catch (err) {
+      console.error('Failed to add comment:', err.message);
+    }
+  };
+
+  const handleDeleteComment = async (commentId) => {
+    try {
+      await deleteCommentFromTask(task.id, commentId);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (err) {
+      console.error('Failed to delete comment:', err.message);
+    }
   };
 
   const handleAddTag = (e) => {
@@ -123,28 +169,60 @@ export default function TaskDetailModal({ taskId, isOpen, onClose }) {
           <div style={{ paddingTop: '16px', borderTop: '1px solid var(--color-border-subtle)' }}>
             <h4 className="task-detail-section-title" style={{ display: 'flex', alignItems: 'center' }}>
               <MessageSquare size={14} style={{ marginRight: '6px' }} />
-              <span>Discussion ({task.comments.length})</span>
+              <span>Discussion ({comments.length})</span>
             </h4>
 
             {/* Comments list */}
             <div className="comments-list">
-              {task.comments.map((comment) => {
-                const commenter = getCommenter(comment.userId);
-                return (
-                  <div key={comment.id} className="comment-item">
-                    <Avatar name={commenter.name} size="sm" />
-                    <div className="comment-bubble">
-                      <div className="comment-header">
-                        <span className="comment-author">{commenter.name}</span>
-                        <span className="comment-time">
-                          {new Date(comment.timestamp).toLocaleDateString()}
-                        </span>
+              {loadingComments ? (
+                <div style={{ fontSize: '11px', color: 'var(--color-text-muted)', padding: '12px 0' }}>Loading discussion...</div>
+              ) : comments.length > 0 ? (
+                comments.map((comment) => {
+                  const commenter = getCommenter(comment.userId);
+                  const isAuthor = currentUser && (currentUser.id === comment.userId || currentUser.role === 'admin');
+
+                  return (
+                    <div key={comment.id} className="comment-item">
+                      <Avatar name={commenter.name} size="sm" />
+                      <div className="comment-bubble" style={{ position: 'relative' }}>
+                        <div className="comment-header">
+                          <span className="comment-author">{commenter.name}</span>
+                          <span className="comment-time">
+                            {new Date(comment.timestamp).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <p className="comment-body" style={{ paddingRight: isAuthor ? '24px' : '0' }}>{comment.text}</p>
+                        
+                        {isAuthor && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteComment(comment.id)}
+                            style={{
+                              position: 'absolute',
+                              top: '8px',
+                              right: '8px',
+                              background: 'none',
+                              border: 'none',
+                              cursor: 'pointer',
+                              color: 'var(--color-text-muted)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: '4px',
+                              borderRadius: '4px'
+                            }}
+                            title="Delete comment"
+                          >
+                            <X size={12} />
+                          </button>
+                        )}
                       </div>
-                      <p className="comment-body">{comment.text}</p>
                     </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              ) : (
+                <p style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontStyle: 'italic', margin: '0 0 12px' }}>No comments yet. Start the discussion!</p>
+              )}
             </div>
 
             {/* New Comment input */}

@@ -1,0 +1,425 @@
+/* Project Create Modal Styles */
+
+.project-modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 16px;
+}
+
+.project-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(15, 15, 15, 0.38);
+  backdrop-filter: blur(10px);
+  z-index: 1;
+}
+
+.project-create-modal {
+  width: 100%;
+  max-width: 600px;
+  background-color: var(--color-surface-primary);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 24px;
+  box-shadow: 
+    0 1px 2px rgba(0, 0, 0, 0.01),
+    0 8px 24px rgba(0, 0, 0, 0.03),
+    0 24px 60px rgba(0, 0, 0, 0.04);
+  padding: 32px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .project-create-modal {
+    padding: 24px 16px;
+    gap: 20px;
+  }
+}
+
+.project-modal-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.project-modal-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.project-modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.project-modal-description {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.project-modal-close-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.project-modal-close-btn:hover {
+  color: var(--color-text-primary);
+  background-color: var(--color-surface-secondary);
+}
+
+.project-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.project-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.project-field-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  display: flex;
+  flex-direction: column;
+}
+
+.project-field-helper {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-text-muted);
+  margin-top: 2px;
+}
+
+/* Premium Project Name Input */
+.project-name-input {
+  height: 48px;
+  padding: 0 16px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 12px;
+  font-size: 14px;
+  background-color: var(--color-surface-primary);
+  color: var(--color-text-primary);
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.project-name-input:hover {
+  border-color: var(--color-border-strong);
+}
+
+.project-name-input:focus {
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
+}
+
+.project-name-input.error {
+  border-color: #EF4444;
+}
+
+.project-name-input.error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.08);
+}
+
+/* Description Textarea */
+.project-description-textarea {
+  min-height: 100px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 12px;
+  font-size: 14px;
+  background-color: var(--color-surface-primary);
+  color: var(--color-text-primary);
+  resize: vertical;
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.project-description-textarea:hover {
+  border-color: var(--color-border-strong);
+}
+
+.project-description-textarea:focus {
+  border-color: var(--color-text-primary);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.04);
+}
+
+/* Setup columns row */
+.project-setup-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 768px) {
+  .project-setup-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.project-select-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.project-select {
+  width: 100%;
+  height: 42px;
+  padding: 0 36px 0 16px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 10px;
+  font-size: 13px;
+  background-color: var(--color-surface-primary);
+  color: var(--color-text-primary);
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  transition: all var(--transition-fast);
+}
+
+.project-select:hover {
+  border-color: var(--color-border-strong);
+}
+
+.project-select:focus {
+  border-color: var(--color-text-primary);
+}
+
+.project-select-chevron {
+  position: absolute;
+  right: 14px;
+  pointer-events: none;
+  color: var(--color-text-muted);
+}
+
+/* Date input with icon layout */
+.project-date-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.project-date-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 16px 0 36px;
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: 10px;
+  font-size: 13px;
+  background-color: var(--color-surface-primary);
+  color: var(--color-text-primary);
+  outline: none;
+  transition: all var(--transition-fast);
+}
+
+.project-date-input:hover {
+  border-color: var(--color-border-strong);
+}
+
+.project-date-input:focus {
+  border-color: var(--color-text-primary);
+}
+
+.project-date-icon {
+  position: absolute;
+  left: 12px;
+  pointer-events: none;
+  color: var(--color-text-muted);
+}
+
+/* Team Selector */
+.project-team-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1.5px solid var(--color-border-subtle);
+  border-radius: 12px;
+  padding: 8px;
+  background-color: var(--color-surface-secondary);
+}
+
+.project-member-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background-color: var(--color-surface-primary);
+  transition: all var(--transition-fast);
+}
+
+.project-member-option:hover {
+  background-color: var(--color-surface-secondary);
+}
+
+.project-member-option.selected {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-surface-secondary);
+}
+
+.project-member-profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.project-member-name-role {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.project-member-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.project-member-role {
+  font-size: 11px;
+  color: var(--color-text-secondary);
+}
+
+/* Selected summary Avatar bubble row */
+.project-selected-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.project-selected-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.project-selected-avatar {
+  border: 2px solid var(--color-surface-primary);
+  margin-left: -6px;
+}
+
+.project-selected-avatar:first-child {
+  margin-left: 0;
+}
+
+.project-selected-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+/* Footer styles */
+.project-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 20px;
+  margin-top: 8px;
+}
+
+.project-modal-footer-left {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.project-modal-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.project-modal-btn-cancel {
+  height: 42px;
+  padding: 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 10px;
+  transition: all var(--transition-fast);
+}
+
+.project-modal-btn-cancel:hover {
+  color: var(--color-text-primary);
+}
+
+.project-modal-btn-submit {
+  height: 42px;
+  padding: 0 20px;
+  font-size: 13px;
+  font-weight: 600;
+  background-color: var(--landing-text);
+  color: var(--landing-surface);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all var(--transition-fast);
+}
+
+.project-modal-btn-submit:hover {
+  background-color: #2A2A2A;
+}
+
+.project-modal-btn-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* Spinner indicator */
+.project-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: project-spin 0.8s linear infinite;
+}
+
+@keyframes project-spin {
+  to { transform: rotate(360deg); }
+}
